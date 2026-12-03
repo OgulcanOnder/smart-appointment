@@ -46,10 +46,11 @@ public class SecurityConfig {
         http.formLogin(formLogin -> formLogin.disable());
         http.httpBasic(httpBasicAuth -> httpBasicAuth.disable());
         http.authorizeHttpRequests(authorizeRequests -> authorizeRequests
+                .requestMatchers("/api/v1/break-times/**").hasAuthority(Role.ROLE_EMPLOYEE.name())
                 .requestMatchers("/api/v1/auth/register/employees").hasAnyAuthority(Role.ROLE_BUSINESS.name())
                 .requestMatchers(HttpMethod.POST, "/api/v1/working-hours").hasAuthority(Role.ROLE_EMPLOYEE.name())
-                .requestMatchers(HttpMethod.GET, "/api/v1/working-hours/{employeeId}").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/api/v1/working-hours/{id}").hasAuthority(Role.ROLE_EMPLOYEE.name())
+                .requestMatchers(HttpMethod.GET, "/api/v1/working-hours/{employeeId}").authenticated()
                 .requestMatchers("/api/v1/auth/logout").authenticated()
                 .requestMatchers("/api/v1/auth/register/businesses").permitAll()
                 .requestMatchers("/api/v1/auth/register/users").permitAll()
