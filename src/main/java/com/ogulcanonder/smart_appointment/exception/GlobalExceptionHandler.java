@@ -14,6 +14,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.InvalidFormatException;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -90,7 +91,26 @@ public class GlobalExceptionHandler {
             ErrorResponse errorResponse = new ErrorResponse(LocalDateTime.now(), HttpStatus.BAD_REQUEST.value(),
                     "INVALID_REQUEST_BODY", List.of(message), request.getRequestURI());
             return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+
+        } else if (cause instanceof InvalidFormatException invalidFormatException
+                && invalidFormatException.getTargetType() != null
+                && invalidFormatException.getTargetType().equals(LocalTime.class)) {
+            String field = invalidFormatException.getPath().stream()
+                    .map(JacksonException.Reference::getPropertyName)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElse("field");
+
+            String message = String.format(
+                    "'%s' field has invalid time value: '%s'. Expected format HH:mm (e.g. 09:00)",
+                    field, invalidFormatException.getValue()
+            );
+
+            ErrorResponse errorResponse = new ErrorResponse(LocalDateTime.now(), HttpStatus.BAD_REQUEST.value(),
+                    "INVALID_REQUEST_BODY", List.of(message), request.getRequestURI());
+            return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
         }
+
         ErrorResponse errorResponse = new ErrorResponse(LocalDateTime.now(), HttpStatus.BAD_REQUEST.value(),
                 "INVALID_REQUEST_BODY", List.of(exception.getMessage()), request.getRequestURI());
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
@@ -128,6 +148,14 @@ public class GlobalExceptionHandler {
         ErrorResponse errorResponse = new ErrorResponse(LocalDateTime.now(), HttpStatus.UNAUTHORIZED.value(),
                 "UNAUTHORIZED", List.of(exception.getMessage()), request.getRequestURI());
         return new ResponseEntity<>(errorResponse, HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(BreakTimeOverlappingException.class)
+    public ResponseEntity<ErrorResponse> handleBreakTimeOverlappingException(
+            BreakTimeOverlappingException exception, HttpServletRequest request) {
+        ErrorResponse errorResponse = new ErrorResponse(LocalDateTime.now(), HttpStatus.BAD_REQUEST.value(),
+                "INVALID_BREAK_TIME", List.of(exception.getMessage()), request.getRequestURI());
+        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(RuntimeException.class)
